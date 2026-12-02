@@ -1,0 +1,6 @@
+venv/ 
+__pycache__/
+data/
+
+# if your corpus is big don't push 2 GB to GitHub 
+*.gguf
