@@ -1,6 +1,10 @@
-venv/ 
+.venv/
+venv/
 __pycache__/
 data/
 
-# if your corpus is big don't push 2 GB to GitHub 
+# if your corpus is big don't push 2 GB to GitHub
 *.gguf
+
+# course instructions (not mine to publish)
+consignes/
