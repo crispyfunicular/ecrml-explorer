@@ -161,21 +161,61 @@ def get_verdicts(soup):
 
 
 def get_paragraphs(soup):
-    """Return the paragraphs of a section as a list of strings."""
+    """Return the paragraphs of a section as a list of (text, article) pairs.
+
+    In the older reports, the Committee of Experts comments on the Charter
+    article by article, under short headings: "Article 10 - Administrative
+    authorities and public services", then "Paragraph 2". These headings are
+    too short to be kept as documents, but we remember the last one, so that
+    each paragraph gets the article it is about (e.g. "10.2").
+    A numbered heading ("2.3.2. The Finnish language") starts a new part of
+    the report: we forget the article, which does not apply any more.
+    The recent reports have no such headings: their paragraphs get "".
+    """
     paragraphs = []
-    # In the HTML, a paragraph is a <p> tag or a <li> tag (numbered list)
-    for tag in soup.find_all(["p", "li"]):
+    article = ""     # the last "Article ..." heading
+    paragraph = ""   # the last "Paragraph ..." heading under this article
+    # In the HTML, a paragraph is a <p> tag or a <li> tag (numbered list).
+    # Some reports also put their headings in <h1>...<h6> tags.
+    for tag in soup.find_all(["p", "li", "h1", "h2", "h3", "h4", "h5", "h6"]):
         # Skip a tag that contains other paragraphs (we would get the text twice)
         if tag.find(["p", "li"]):
             continue
         text = clean(tag.get_text())
+
+        # Headings are short lines. We only look at short lines, so that a
+        # sentence like "Article 15 of the Charter requires..." is not a heading.
+        if len(text.split()) < 15:
+            # "Article 8 - Education", "Article 7, paragraph 1.a (see...)"
+            match = re.match(r"Article\s+(\d+)(?:,\s*paragraph\s+(\d+))?", text)
+            if match:
+                article = match.group(1)
+                paragraph = match.group(2) or ""
+                continue
+            # "Paragraph 2" (sometimes written "Paragraph2", or with a quote)
+            match = re.match(r'"?Paragraph\s*(\d+)\s*$', text)
+            if match:
+                paragraph = match.group(1)
+                continue
+            # "2.3.2. The Finnish language": a new part of the report
+            if re.match(r"\d+(\.\d+)+\.?\s+[A-Z]", text):
+                article = ""
+                paragraph = ""
+                continue
+
+        # A <h...> tag is never a paragraph of the corpus
+        if tag.name.startswith("h"):
+            continue
         # Skip footnotes: they start with "[1]", "[2]"...
         if text.startswith("["):
             continue
         # Skip short lines
         if len(text.split()) < MIN_WORDS:
             continue
-        paragraphs.append(text)
+        if article and paragraph:
+            paragraphs.append((text, f"{article}.{paragraph}"))
+        else:
+            paragraphs.append((text, article))
     return paragraphs
 
 
@@ -236,15 +276,16 @@ with open(OUTPUT_FILE, "w", encoding="utf-8") as f:
             "source_url": BASE_URL + "/eng?i=" + quote(section["ecrmlsectionid"]),
         }
 
-        # One document per paragraph. The verdict fields stay empty.
-        for j, text in enumerate(paragraphs):
+        # One document per paragraph. The verdict fields stay empty, except the
+        # article, read in the headings of the report (empty if there is none).
+        for j, (text, article) in enumerate(paragraphs):
             if text in seen_texts:
                 continue  # duplicate: skip it
             seen_texts.add(text)
             n_paragraphs += 1
             row = {"doc_id": f"{document_id}_s{section_number}_p{j}",
                    "type": "paragraph", **metadata,
-                   "language": "", "article": "", "undertaking": "",
+                   "language": "", "article": article, "undertaking": "",
                    "verdict": "", "trend": "",
                    "text": text}
             f.write(json.dumps(row, ensure_ascii=False) + "\n")

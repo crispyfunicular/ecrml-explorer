@@ -1,0 +1,7 @@
+wording,type,correct,total,accuracy
+official titles,verdict,101,140,0.721
+official titles,paragraph,16,30,0.533
+everyday words,verdict,93,140,0.664
+everyday words,paragraph,13,30,0.433
+descriptions,verdict,96,140,0.686
+descriptions,paragraph,15,30,0.5

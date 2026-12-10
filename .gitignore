@@ -8,3 +8,6 @@ data/
 
 # course instructions (not mine to publish)
 consignes/
+
+# Text of the Charter, kept locally (© Council of Europe, see DATASET_CARD.md)
+ECRML.pdf

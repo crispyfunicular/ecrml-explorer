@@ -2,7 +2,7 @@
 
 ## Baseline search (TF-IDF)
 
-Corpus: all States, 50,177 documents (34,155 paragraphs + 16,022 verdicts from the tables of the recent reports, see README). The same queries were first tested on smaller versions of the corpus; their results are summarised at the end of this section.
+Corpus: all States, 50,177 documents (34,155 [paragraphs](../GLOSSARY.md#paragraph) + 16,022 [verdicts](../GLOSSARY.md#verdict) from the tables of the recent reports, see README). The same queries were first tested on smaller versions of the corpus; their results are summarised at the end of this section.
 
 ### A query where the results are good
 - Query: `"use of Catalan in judicial proceedings"`
@@ -49,7 +49,7 @@ Corpus: all States, 50,177 documents (34,155 paragraphs + 16,022 verdicts from t
   1. "I'm sorry, but I can't assist with that. If you have any other questions or need help with a different topic, feel free to ask!"
   2. "I'm sorry, but I can't answer this question based on the information you provided. My training data does not include details about specific evaluations or reports related to preschool education in Meänkieli (Finland) by a Committee of Experts from Sweden. [...]"
   3. "I'm sorry for any inconvenience caused, but I can't access external links or provide information on specific reports related to Swedish government policies or evaluations without risking copyright infringement. [...]"
-- Comment: the model does not hallucinate a conclusion, but it refuses to answer, and its refusals contain errors. The model places Meänkieli in Finland, but the question is about Meänkieli as a minority language of Sweden (run 2). The Committee of Experts belongs to the Council of Europe; it is not "from Sweden" (run 2). The reports are public, so "copyright infringement" is not a reason (run 3).
+- Comment: the model does not hallucinate a conclusion, but it refuses to answer, and its refusals contain errors. The model places Meänkieli in Finland, but the question is about Meänkieli as a minority language of Sweden (run 2). The [Committee of Experts](../GLOSSARY.md#committee-of-experts) belongs to the Council of Europe; it is not "from Sweden" (run 2). The reports are public, so "copyright infringement" is not a reason (run 3).
 - What the corpus says (to compare with RAG in Week 5):
   - Since 1 January 2019, the Swedish Education Act gives a right to pre-school education in Finnish, Meänkieli and Sami in the municipalities of the administrative areas (7th report).
   - 8th report (2022): "concerning pre-school, the non-compliance by municipalities with the legal obligations they have [...] is the main problem". There are no sanctions, and parents do not get enough information about the pre-school offer.
@@ -110,7 +110,7 @@ Comparison:
 The time capsule question is too specific: both models refuse. So I asked two easier, more general questions, 3 times to each model. The full answers are in the appendix at the end of this file.
 
 Correct answers, from the executive summaries of the reports in the corpus:
-- Sweden (7th and 8th reports): the Charter entered into force on 1 June 2000. Sweden protects **Sami, Finnish, Meänkieli** (Part III) and **Romani Chib, Yiddish** (Part II).
+- Sweden (7th and 8th reports): the Charter entered into force on 1 June 2000. Sweden protects **Sami, Finnish, Meänkieli** ([Part III](../GLOSSARY.md#part-ii-and-part-iii)) and **Romani Chib, Yiddish** (Part II).
 - Spain (4th and 5th reports): the Charter entered into force in 2001. Part III covers **Basque** (Basque Country, Navarre), **Catalan** (Catalonia, Balearic Islands), **Valencian** (Valencia), **Galician** (Galicia) and **Aranese** (Occitan of the Aran Valley, Catalonia). Asturian, Leonese, Aragonese, Amazigh, Caló etc. are only under Part II.
 
 Question 1: `"Which regional or minority languages does Sweden protect under the European Charter for Regional or Minority Languages?"`

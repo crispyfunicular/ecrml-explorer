@@ -1,0 +1,5 @@
+model,accuracy_verdicts,accuracy_paragraphs,seconds_per_text
+valhalla/distilbart-mnli-12-1,0.721,0.533,0.19
+valhalla/distilbart-mnli-12-3,0.7,0.567,0.22
+valhalla/distilbart-mnli-12-6,0.75,0.6,0.28
+valhalla/distilbart-mnli-12-9,0.779,0.6,0.36
