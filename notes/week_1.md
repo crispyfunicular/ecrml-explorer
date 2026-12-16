@@ -1,5 +1,22 @@
 # Week 1 notes
 
+> **In short**
+>
+> **Task:** a first keyword search over the corpus (TF-IDF), and a first test of a local LLM without the corpus. The corpus is made of the [evaluation reports](../GLOSSARY.md#evaluation-report) of the [European Charter for Regional or Minority Languages](https://www.coe.int/en/web/european-charter-regional-or-minority-languages), in which the [Committee of Experts](../GLOSSARY.md#committee-of-experts) of the Council of Europe checks how each State applies the Charter.
+>
+> | Query (corpus of 50,177 documents) | Relevant results in the top 5 |
+> |---|:---:|
+> | "use of Catalan in judicial proceedings" | **4/5** |
+> | "kindergarten in Finnish" | 0/5 |
+> | "pre-school education in Finnish" | **5/5** |
+>
+> - **TF-IDF matches words, not meaning:** the reports on Sweden say "pre-school", not "kindergarten". A high score does not mean a relevant result.
+> - **Default settings kept** (English stop words, full vocabulary): a smaller vocabulary removes the rare words of the queries.
+> - **Without the corpus, the LLMs (`qwen2.5` 1.5b and 3b) are not reliable:** they refuse the precise question, give incomplete lists of languages, invent others, and the 3b model says in 5 of 6 runs that Sweden or Spain are not parties to the Charter.
+> - **Hence the RAG plan for Week 5:** the facts the models get wrong are in the corpus.
+>
+> Details: [Baseline search](#baseline-search-tf-idf) · [Time capsule](#time-capsule-local-llm-no-corpus) · [Extensions](#extensions)
+
 ## Baseline search (TF-IDF)
 
 Corpus: all States, 50,177 documents (34,155 [paragraphs](../GLOSSARY.md#paragraph) + 16,022 [verdicts](../GLOSSARY.md#verdict) from the tables of the recent reports, see README). The same queries were first tested on smaller versions of the corpus; their results are summarised at the end of this section.

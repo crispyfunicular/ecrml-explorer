@@ -1,5 +1,23 @@
 # Week 2 notes
 
+> **In short**
+>
+> **Task:** first Hugging Face models (tokenizer, pipeline, model card), then zero-shot classification of the [domain](../GLOSSARY.md#domain) of each text (Articles 8 to 14 of the [European Charter for Regional or Minority Languages](https://www.coe.int/en/web/european-charter-regional-or-minority-languages)).
+>
+> | Model | Verdicts (140) | Paragraphs (30) | Time per text, my CPU | Time per text, lab GPU |
+> |---|:---:|:---:|:---:|:---:|
+> | `distilbart-mnli-12-1` | 72% | 53% | 0.65 s | 0.03 s |
+> | `distilbart-mnli-12-9` (kept) | **78%** | **60%** | 1.29 s | 0.04 s |
+>
+> - **Rare words are split:** "Meänkieli" gives 3 tokens, so there are always at least as many tokens as words.
+> - **`truncation=True` is needed** (88 documents are longer than 512 tokens), but the cut is silent, and the conclusion is often at the end of a paragraph.
+> - **The model card is incomplete:** no license, and training data in everyday English (MNLI).
+> - **Typical mistakes:** a legal word read in its everyday meaning ("administrative matters" → administration), or a list of topics that hides the real subject (transfrontier → culture).
+> - **The official titles of the articles are the best labels:** +6 points, as much as the bigger model, for free.
+> - **The lab GPU is about 30 times faster than my CPU:** the whole corpus in 35 minutes instead of 18 hours.
+>
+> Details: [Step 1](#step-1-tokenizer) · [Step 2](#step-2-pipeline-and-truncation) · [Model card](#model-card-of-the-step-3-checkpoint) · [Step 3](#step-3-zero-shot-classification-of-the-domain) · [Extensions](#extensions)
+
 ## Step 1: tokenizer
 
 ### A. Which of my corpus words got split into pieces, and why?
@@ -53,7 +71,7 @@ Checkpoint: [`valhalla/distilbart-mnli-12-9`](https://huggingface.co/valhalla/di
 
 ### 1. Who uploaded it, and what base model was it built from?
 - It was uploaded by the user account `valhalla` (Suraj Patil, according to the GitHub repository linked in the card), and not by a big lab.
-- Base model: [`facebook/bart-large-mnli`](https://huggingface.co/facebook/bart-large-mnli). It is a **distilled version**: the author copied alternating layers of the base model and fine-tuned the result again on the same data. The `config.json` shows 12 encoder layers and 9 decoder layers (the base model has 12 and 12).
+- Base model: [`facebook/bart-large-mnli`](https://huggingface.co/facebook/bart-large-mnli), a BART model (Lewis et al., 2020a) fine-tuned on MNLI. It is a **distilled version**: the author copied alternating layers of the base model and fine-tuned the result again on the same data. The `config.json` shows 12 encoder layers and 9 decoder layers (the base model has 12 and 12).
 
 ### 2. What data was it fine-tuned on? Is that data similar to my corpus?
 - It was fine-tuned on MNLI (MultiNLI): 433,000 English sentence pairs written by crowd workers, each labelled *entailment*, *neutral* or *contradiction*.
@@ -100,8 +118,8 @@ The only limitation the card shows (indirectly, in its table) is the **loss of a
 4. **A label chosen by default.** `ES-4th-ER-CM-2015-147E_s4_p640` (reference: 13, economic and social life; model: 10, administration, score 0.28): "The Committee of Experts is not in a position to conclude on the fulfilment of this undertaking and asks the authorities to provide more specific information in the following periodical report." Only the heading above it in the report gives its domain; the text itself has none. The score is low: no label really fits for the model, and "administration" wins by a small margin, probably because of "authorities". "Administration" is chosen in 8 of the 12 paragraph mistakes, and 10 of the 12 mistakes have a score under 0.32, which supports the idea of checking the low scores by hand.
 
 ### Why this model, if its training data is so different from my corpus?
-- I had no labelled data, so I needed a zero-shot model. Zero-shot classification turns each label into a question of [natural language inference, or NLI](../GLOSSARY.md#natural-language-inference-nli) ("does this text entail 'This text is about education'?"), so it needs a model fine-tuned on an NLI dataset such as MNLI, and these datasets are in everyday English.
-- Models trained on legal texts exist (for example LEGAL-BERT), but they are not fine-tuned on NLI, so they cannot be used for zero-shot classification as they are.
+- I had no labelled data, so I needed a zero-shot model. Zero-shot classification turns each label into a question of [natural language inference, or NLI](../GLOSSARY.md#natural-language-inference-nli) ("does this text entail 'This text is about education'?"; Yin et al., 2019), so it needs a model fine-tuned on an NLI dataset such as MNLI, and these datasets are in everyday English.
+- Models trained on legal texts exist (for example LEGAL-BERT; Chalkidis et al., 2020), but they are not fine-tuned on NLI, so they cannot be used for zero-shot classification as they are.
 - The model is small and fast enough for a CPU, and it was suggested for this task. Its scores (78% and 60%) are a baseline: they show what a general model does on legal texts, so that later methods can be compared with it.
 - In fact, my corpus does contain labelled data, but only for one kind of text: each of the 11,022 *verdicts* of Articles 8 to 14 has the article of its [undertaking](../GLOSSARY.md#undertaking), so its domain (3,912 different undertaking texts, because the same wording comes back for each language and each report). A supervised classifier (TF-IDF and logistic regression, or a fine-tuned model) could be trained on the undertakings and learn the vocabulary of the reports. It would still need to be tested on paragraphs, which are longer and less formulaic than the undertakings. This is the trade-off of zero-shot classification: no labelled data needed, but no knowledge of the domain. Here, the labels are free, but only for the undertakings.
 

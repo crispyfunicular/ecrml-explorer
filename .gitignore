@@ -11,3 +11,9 @@ consignes/
 
 # Text of the Charter, kept locally (© Council of Europe, see DATASET_CARD.md)
 ECRML.pdf
+
+# Sources compiled for NotebookLM (contain the course instructions)
+notebooklm_sources.md
+
+# Bibliography found with Gemini (working list, not checked yet)
+sources_list.md

@@ -6,12 +6,12 @@ This glossary defines the legal and technical words used in this repository ([RE
 - [Verdicts](#verdicts): [verdict](#verdict), [verdict values](#verdict-values), [trend](#trend)
 - [Languages and territories](#languages-and-territories): [regional or minority language](#regional-or-minority-language), [territory](#territory), [non-territorial language](#non-territorial-language)
 - [The corpus](#the-corpus): [HUDOC-ECRML](#hudoc-ecrml), [document](#document), [`doc_id`](#doc_id), [heading article](#heading-article)
-- [Natural language processing](#natural-language-processing): [token](#token), [subword](#subword), [zero-shot classification](#zero-shot-classification), [natural language inference (NLI)](#natural-language-inference-nli), [gold standard](#gold-standard)
+- [Natural language processing](#natural-language-processing): [token](#token), [subword](#subword), [zero-shot classification](#zero-shot-classification), [few-shot prompting](#few-shot-prompting), [natural language inference (NLI)](#natural-language-inference-nli), [gold standard](#gold-standard)
 
 ## The Charter and its monitoring
 
 ### Charter
-The [European Charter for Regional or Minority Languages](https://www.coe.int/en/web/european-charter-regional-or-minority-languages) (ECRML), a treaty of the Council of Europe ([CETS No. 148](https://www.coe.int/en/web/conventions/full-list?module=treaty-detail&treatynum=148)), opened for signature on 5 November 1992 and in force since 1 March 1998. It protects and promotes regional or minority languages as part of the cultural heritage of Europe. It sets obligations for the [States Parties](#state-party), which choose part of them (their [undertakings](#undertaking)). Its preamble describes "the right to use a regional or minority language in private and public life" as "an inalienable right".
+The [European Charter for Regional or Minority Languages](https://www.coe.int/en/web/european-charter-regional-or-minority-languages) (ECRML), a treaty of the Council of Europe ([CETS No. 148](https://www.coe.int/en/web/conventions/full-list?module=treaty-detail&treatynum=148)), opened for signature on 5 November 1992 and in force since 1 March 1998. It protects and promotes regional or minority languages as part of the cultural heritage of Europe. It sets obligations for the [States Parties](#state-party), which choose part of them (their [undertakings](#undertaking)). Its preamble describes "the right to use a regional or minority language in private and public life" as "an inalienable right". The Explanatory Report of the Charter (Council of Europe, 1992) explains each provision; for commentaries of the Charter and of the practice of the Committee of Experts, see Woehrling (2005) and Nogueira López et al. (2012).
 
 *Example*: "Sweden signed and ratified the Charter on 9 February 2000. The Charter entered into force in Sweden on 1 June 2000." (`SWE-7th-ER-CM-2020-133E_s2_p0`)
 
@@ -168,12 +168,17 @@ A piece of a word, used by tokenizers such as WordPiece to represent rare words 
 *Example*: "Meänkieli" → `mean` `##kie` `##li`; "Foral" → `for` `##al`.
 
 ### Zero-shot classification
-Classifying texts into labels that the model has never been trained on, without any labelled example. The labels are given only at the moment of the classification. The usual method turns each label into a sentence and asks a [natural language inference](#natural-language-inference-nli) model whether the text implies it.
+Classifying texts into labels that the model has never been trained on, without any labelled example (Yin et al., 2019). The labels are given only at the moment of the classification. The usual method turns each label into a sentence and asks a [natural language inference](#natural-language-inference-nli) model whether the text implies it.
 
 *Example*: in `enrich_corpus.py`, each text is compared with the seven sentences "This text is about education.", "This text is about media."..., and the most likely one gives its [domain](#domain).
 
+### Few-shot prompting
+Giving a language model a few solved examples (a text and its right answer) inside the prompt, before the text to classify. The model is not trained again: it only sees the examples at the moment of the answer. Without examples, the prompt is called *zero-shot*.
+
+*Example*: `PROMPT_V2` in `prompts.py` adds three examples to `PROMPT_V1`, such as the verdict "allow documents and evidence to be produced in Basque in proceedings concerning administrative matters" with the answer `{"domain": "9"}` (judicial authorities).
+
 ### Natural language inference (NLI)
-The task of deciding whether a sentence (the hypothesis) follows from another (the premise): *entailment*, *neutral* or *contradiction*. Here "inference" is the name of this task, not the general meaning of running a trained model. MNLI is a large NLI dataset in English.
+The task of deciding whether a sentence (the hypothesis) follows from another (the premise): *entailment*, *neutral* or *contradiction*. Here "inference" is the name of this task, not the general meaning of running a trained model. MNLI is a large NLI dataset in English (Williams et al., 2018).
 
 *Example*: premise "make available pre-school education in Meänkieli"; hypothesis "This text is about education." → entailment.
 

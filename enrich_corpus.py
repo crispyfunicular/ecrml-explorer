@@ -28,8 +28,19 @@ that the sample does not change when the corpus is downloaded again.
 The result is saved in results/domain_sample.csv.
 
 Run with:  python enrich_corpus.py   (about 4 minutes on a CPU)
+
+Week 3, test sample: the prompts of the LLM were written by looking at its
+mistakes on the Spain and Sweden sample, so its results on this sample are too
+optimistic. A second sample, made the same way on two other countries
+(Finland and the United Kingdom), is only used to test the prompts:
+           python enrich_corpus.py --test
+It is saved in results/domain_test.csv. The first run also writes the 30
+paragraphs to annotate in results/paragraph_domains_test.csv (column
+gold_domain empty, the heading of the report as a hint); after the annotation,
+run it again.
 """
 
+import argparse
 import csv
 import os
 import random
@@ -77,6 +88,14 @@ def classify_domain(text):
 # The code below only runs with "python enrich_corpus.py",
 # not when another script imports classify_domain()
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--test", action="store_true")  # test sample
+    args = parser.parse_args()
+    if args.test:
+        COUNTRIES = ["FIN", "GBR"]
+        OUTPUT_FILE = "results/domain_test.csv"
+        ANNOTATION_FILE = "results/paragraph_domains_test.csv"
+
     # Loaded here, so that importing classify_domain() does not load the corpus
     from load_corpus import ds
 
@@ -112,7 +131,15 @@ if __name__ == "__main__":
     else:
         paragraphs = [row for row in ds
                       if row["type"] == "paragraph" and row["country"] in COUNTRIES]
-        sample += random.sample(paragraphs, N_PARAGRAPHS)
+        new_paragraphs = random.sample(paragraphs, N_PARAGRAPHS)
+        sample += new_paragraphs
+        # The file to annotate by hand: fill in the column gold_domain
+        with open(ANNOTATION_FILE, "w", encoding="utf-8", newline="") as f:
+            writer = csv.writer(f)
+            writer.writerow(["doc_id", "gold_domain", "heading_article", "text"])
+            for row in new_paragraphs:
+                writer.writerow([row["doc_id"], "", row["article"], row["text"]])
+        print(f"Paragraphs to annotate saved in {ANNOTATION_FILE}")
 
     os.makedirs("results", exist_ok=True)
     # Number of texts and of correct answers, for each type of document
