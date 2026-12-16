@@ -4,7 +4,7 @@
 >
 > **Task:** give each verdict or paragraph its [domain](../GLOSSARY.md#domain) of the Charter (Articles 8 to 14), with a local LLM (`qwen2.5:3b`) instead of the Week 2 zero-shot pipeline.
 >
-> | | Pipeline (Week 2) | LLM (Week 3) |
+> | | Pipeline (Week 2) | LLM (Week 3, prompt v1) |
 > |---|:---:|:---:|
 > | Verdicts right (140) | 78% | **79%** |
 > | Paragraphs right (30) | **60%** | 43% |
@@ -12,8 +12,8 @@
 >
 > - **Agreement: 78%**, but they share half of their mistakes, so agreeing is not being right.
 > - **Where the text goes in the prompt matters** for small models: right after the context, not at the end.
-> - **Temperature 0**: the same answer at each run.
-> - **Few-shot examples (v2)** fix 7 texts but break 6: no real gain, and the examples leak from the test set.
+> - **Temperature 0**: (almost always) the same answer at each run.
+> - **Few-shot examples (v2)**, taken outside the sample: they fix most of the education mistakes but make the judicial ones worse. On a new test sample (Finland, United Kingdom), they find 5 more verdicts out of 135: not significant.
 > - **A JSON schema** makes every answer valid, even at a high temperature.
 >
 > Details: [Step 1](#step-1-temperature-and-seed) · [Step 2](#step-2-the-week-2-task-with-the-llm) · [Step 3](#step-3-the-llm-against-the-week-2-pipeline) · [Step 4](#step-4-few-shot-prompt-v2) · [Extensions](#extensions)
@@ -134,48 +134,106 @@ Of the 38 disagreements, the pipeline is right in 17, the LLM in 14, and neither
 
 | | Text (shortened) | Right domain | Pipeline | LLM | Who is right, and why |
 |---|---|---|---|---|---|
-| (1) | "apply **bilateral and multilateral agreements with the states** in which Basque is used [...] in the fields of *culture, education* [...]" (`SpainECRML6_en_s3_v114`) | 14 | 12 | **14** | **LLM.** The text is about agreements between States (transfrontier exchanges, Article 14). The pipeline chose culture (Article 12) because of the list of fields at the end. |
-| (2) | "allow, whenever a **litigant** has to appear in person before a **court**, that he or she may use Aranese in proceedings concerning *administrative* matters" (`SpainECRML6_en_s3_v641`) | 9 | **9** | 10 | **Pipeline.** The text speaks of a litigant and a court (judicial authorities, Article 9). The LLM chose administration (Article 10) because of "administrative matters". |
-| (3) | "ensure that **social care facilities** such as *hospitals*, **retirement homes** and hostels offer the use of Aranese" (`SpainECRML6_en_s3_v686`) | 13 | **13** | 10 | **Pipeline.** A hospital can be seen as a public service (Article 10), so the LLM's mistake is understandable, but the Charter puts social care in economic and social life (Article 13). |
-| (4) | "Several **universities** that offer **tuition** in Finnish also **teach** in Meänkieli [...]" (`SWE-3rd-ER-CM-2009-45E_s2_p164`) | 8 | **8** | 12 | **Pipeline.** The text is about university teaching (education, Article 8). The LLM chose culture (Article 12). |
-| (5) | "not to deny the **validity**, as between the **parties**, of **legal documents** drawn up within the country solely because they are drafted in Meänkieli" (`SWE_8th_ER_MIN-LANG(2022)16E_s3_v87`) | 9 | 14 | **9** | **LLM.** The text is about the validity of legal documents between parties (judicial authorities, Article 9). The pipeline chose transfrontier exchanges (Article 14). |
-| (6) | "The Committee of Experts observes that a systematic translation of the relevant **legal texts** into Basque [...]" (`ES-1st-ER-CM-2005-128E_s2_p491`) | 9 | 11 | 10 | **Neither.** The text is about the translation of the legal texts (judicial authorities, Article 9). The pipeline chose media (Article 11), the LLM administration (Article 10). |
+| (1) | "apply **bilateral and multilateral agreements with the states** in which Basque is used [...] in the fields of *culture, education* [...]" (`SpainECRML6_en_s3_v114`) | 14 | 12 | **14** | **LLM.** Agreements between States (Article 14); the pipeline was misled by the list of fields at the end (culture, Article 12). |
+| (2) | "allow, whenever a **litigant** has to appear in person before a **court**, that he or she may use Aranese in proceedings concerning *administrative* matters" (`SpainECRML6_en_s3_v641`) | 9 | **9** | 10 | **Pipeline.** A litigant before a court (Article 9); the LLM was misled by "administrative matters" (Article 10).<br>→ LLM mistake **A** |
+| (3) | "ensure that **social care facilities** such as *hospitals*, **retirement homes** and hostels offer the use of Aranese" (`SpainECRML6_en_s3_v686`) | 13 | **13** | 10 | **Pipeline.** The Charter puts social care in economic and social life (Article 13), but a hospital can also be seen as a public service (Article 10). |
+| (4) | "Several **universities** that offer **tuition** in Finnish also **teach** in Meänkieli [...]" (`SWE-3rd-ER-CM-2009-45E_s2_p164`) | 8 | **8** | 12 | **Pipeline.** University teaching (Article 8); the LLM chose culture (Article 12).<br>→ LLM mistake **B** |
+| (5) | "not to deny the **validity**, as between the **parties**, of **legal documents** drawn up within the country solely because they are drafted in Meänkieli" (`SWE_8th_ER_MIN-LANG(2022)16E_s3_v87`) | 9 | 14 | **9** | **LLM.** Validity of legal documents between parties (Article 9); the pipeline chose transfrontier exchanges (Article 14). |
+| (6) | "The Committee of Experts observes that a systematic translation of the relevant **legal texts** into Basque [...]" (`ES-1st-ER-CM-2005-128E_s2_p491`) | 9 | 11 | 10 | **Neither.** Translation of legal texts (Article 9); the pipeline chose media (Article 11), the LLM administration (Article 10).<br>→ LLM mistake **A** |
+| **Total** | | | **3 right** | **2 right** | Pipeline 3, LLM 2, neither 1 |
 
-Result of these six checks: pipeline 3, LLM 2, neither 1.
+The LLM makes three main kinds of mistakes, described below and targeted in Step 4:
+
+| Mistake of the LLM | Right domain (missed) | Answer of the LLM |
+|---|---|---|
+| **A** | Article 9 (judicial authorities) | Article 10 (administration) |
+| **B** | Article 8 (education) | Article 12 (culture) |
+| **C** | `none` (no domain) | Article 10 (administration) |
 
 ### Systematic patterns
-- **The LLM is not fooled by a list of fields** (1): it gets all 20 transfrontier undertakings (Article 14) right, against 9 for the pipeline. But it is **more often fooled by the word "administrative"** (2): 11 of the 20 judicial verdicts (Article 9) go to administration (Article 10), against 5 for the pipeline. But these figures should be read with care: the same undertaking comes back for each language and each report, with only the name of the language changed. The 20 transfrontier verdicts of the sample are in fact only 2 different texts (undertakings 14.a and 14.b), and the 11 judicial mistakes of the LLM only 4 different texts ("a litigant [...] before a court", "the courts [...] shall conduct the proceedings", "documents and evidence", "statutory texts"). So "20 of 20" means that the LLM understands 2 sentences, not the whole of Article 14.
-- **On the paragraphs, the LLM sends university and history teaching to culture** (4): 6 education paragraphs (Article 8) are classified as culture (Article 12). It also chose administration (Article 10) for 14 of the 30 paragraphs.
-- **The LLM never answered `none` on the paragraphs**, even for the 2 paragraphs about no domain (it chose administration, Article 10). On the test texts, it only used `none` for texts outside the corpus ("Yes.", a cake recipe). So the extra label does not help here: it does not catch the procedural paragraphs.
+- **The LLM is not fooled by a list of fields** (1): it gets all 20 transfrontier undertakings (Article 14) right, against 9 for the pipeline. But these figures should be read with care: the same undertaking comes back for each language and each report, with only the name of the language changed. The 20 transfrontier verdicts of the sample are in fact only 2 different texts (undertakings 14.a and 14.b), so "20 of 20" means that the LLM understands 2 sentences, not the whole of Article 14.
+- **Mistake A**: **The LLM is more often fooled by the word "administrative"** (2), (6): 11 of the 20 judicial verdicts (Article 9) go to administration (Article 10), against 5 for the pipeline. For the same reason, these 11 mistakes are only 4 different texts ("a litigant [...] before a court", "the courts [...] shall conduct the proceedings", "documents and evidence", "statutory texts").
+- **Mistake B**: **On the paragraphs, the LLM sends university and history teaching to culture** (4): 6 education paragraphs (Article 8) are classified as culture (Article 12). It also chose administration (Article 10) for 14 of the 30 paragraphs.
+- **Mistake C**: **The LLM never answered `none` on the paragraphs**, even for the 2 paragraphs about no domain (it chose administration, Article 10). On the four test documents of Step 2, it only used `none` for texts outside the corpus ("Yes.", a cake recipe). So the extra label does not help here: it does not catch the procedural paragraphs.
 - **The two systems share half of their mistakes.** The pipeline makes 43 mistakes and the LLM 46; on 22 texts, both give the same wrong domain, so about half of the mistakes of each system are shared. In 13 of these 22 shared mistakes, the wrong answer is administration (Article 10), for example 6 judicial verdicts (Article 9): both systems are pulled towards this domain. The other mistakes are different, as in (1) and (2): 14 texts are wrong only for the pipeline, 17 only for the LLM, and 7 are wrong for both but with two different answers.
 - These shared mistakes also count as agreements: 22 of the 132 agreements (78%) are the same wrong answer, so a high agreement rate does not mean that the two systems are right.
 
 ## Step 4: few-shot prompt (v2)
 The prompt v1 only describes the task: the model sees no example of a right answer. In this step, I add a few solved examples to the prompt ([few-shot prompting](../GLOSSARY.md#few-shot-prompting)), to see whether they correct the mistakes of Step 3.
 
-`PROMPT_V2` in `prompts.py` is `PROMPT_V1` with three worked examples, taken from the texts the LLM got wrong in Step 3:
-- `SpainECRML6_en_s3_v641`, the litigant who appears before a court "in proceedings concerning administrative matters" → `{"domain": "9"}` (v1: 10);
-- `SWE-3rd-ER-CM-2009-45E_s2_p164`, the teaching of Meänkieli at university → `{"domain": "8"}` (v1: 12);
-- `SWE-5th-ER-CM-2014-145E_s1_p1`, the reporting procedure of Article 15 → `{"domain": "none"}` (v1: 10).
+`PROMPT_V2` in `prompts.py` is `PROMPT_V1` with three worked examples, one for each kind of mistake of the LLM found in Step 3 (mistakes A, B and C, see [Step 3](#step-3-the-llm-against-the-week-2-pipeline)):
+- **A**: texts about the courts (**judicial authorities**, Article 9 of the Charter) classified as administration (Article 10);
+- **B**: paragraphs about universities (**education**, Article 8) classified as culture (Article 12);
+- **C**: paragraphs about the reporting procedure classified as administration (Article 10) instead of `none` (**no domain**).
+
+They are paragraphs of the reports on Spain that are not in the evaluation sample (see the last question below). They come just before the output format, so that the text to classify stays near the beginning. For example, the prompt sent for the verdict "make available pre-school education in Meänkieli" is:
+
+```text
+You are an expert in language rights. You read the evaluation reports of the European Charter for Regional or Minority Languages, in which a Committee of Experts checks whether a State keeps its undertakings.
+
+Text: make available pre-school education in Meänkieli
+
+Which domain of public life is this text about? Choose one domain among:
+- 8: education
+- 9: judicial authorities
+- 10: administrative authorities and public services
+- 11: media
+- 12: cultural activities and facilities
+- 13: economic and social life
+- 14: transfrontier exchanges
+- none: no specific domain (procedure, background, general principles)
+
+Choose the domain of the main subject of the text, not of a word that only appears in it. If the text is about no specific domain, choose "none".
+
+Examples:
+Text: "115. The above considerations concerning criminal proceedings (see paragraphs 108-110 above) also apply to proceedings before courts concerning administrative matters. The Committee of Experts considers therefore that this undertaking is also only formally fulfilled." -> {"domain": "9"}
+Text: "747. According to the information made available to the Committee of Experts, Royal Decree 661/1988 of 24 June introduced Valencian in the entrance examination to universities, university colleges and higher technical schools located in Valencia. It also appears that some universities offer a degree in Valencian." -> {"domain": "8"}
+Text: "4. This report is based on the political and legal situation prevailing at the time of the Committee of Experts’ on-the-spot visit to Spain in January 2024. This evaluation report was adopted by the Committee of Experts on 18 June 2024." -> {"domain": "none"}
+
+Answer only with a JSON object: {"domain": "<key>"}, where <key> is one of: 8, 9, 10, 11, 12, 13, 14, none.
+```
 
 `python llm_enrich.py --compare --prompt v2` runs the same comparison on the same 170 texts and saves `results/llm_vs_pipeline_v2.csv`.
 
 | LLM | Agreement with the pipeline | Verdicts | Paragraphs |
 |---|---|---|---|
 | Prompt v1 | 132/170 (78%) | 111/140 (79%) | 13/30 (43%) |
-| Prompt v2 | 132/170 (78%) | 110/140 (79%) | 15/30 (50%) |
+| Prompt v2 | 132/170 (78%) | 108/140 (77%) | 16/30 (53%) |
 
 ### Did agreement change?
-No: the agreement rate is exactly the same (132/170), and the accuracy hardly moves (one verdict less, two paragraphs more). Behind these stable numbers, 7 mistakes were fixed and 6 correct answers became wrong.
+No: the agreement rate is exactly the same (132/170), and the accuracy hardly moves (three verdicts less, three paragraphs more). Behind these stable numbers, 17 answers changed: 8 mistakes were fixed and 8 correct answers became wrong.
 
 ### Did the targeted errors get fixed? Did anything get worse?
-- **Education at university: fixed.** The example itself and 2 other education paragraphs are now classified as 8.
-- **"Administrative matters": not fixed.** The judicial verdicts are still 9/20, and even the text of the example, which appears word for word in the prompt, is still classified as 10. The word "administrative" is stronger than the example.
-- **`none`: not fixed.** The example about the reporting procedure is still classified as 10, and the LLM still never answers `none` on the paragraphs (it now chose 10 for 17 of the 30 paragraphs).
-- **Worse:** 6 texts that v1 got right are now wrong, in domains that the examples do not touch, for example "publication by regional authorities of their official documents also in Valencian" (10 → 11) or "encourage production, reproduction and dissemination of cultural works in Valencian/Catalan" (12 → 11). Adding examples changes the whole prompt, so it also moves answers far from the targeted errors; the choice and the order of few-shot examples are known to change the answers of a model (Zhao et al., 2021).
+| | Type of text | Right domain | Provisions of the Charter concerned | Wrong answer of v1 | Prompt v1 | Prompt v2 | Result |
+|---|---|---|---|---|---|---|---|
+| (1) | [Paragraphs](../GLOSSARY.md#paragraph) of reports | Article 8 (education) | 8.1.d (technical and vocational education), 8.1.e (university and higher education) | Article 12 (culture) | 6 wrong | 2 wrong | **Mostly fixed** |
+| (2) | [Verdicts](../GLOSSARY.md#verdict) | Article 9 (judicial authorities) | 9.1.c (civil and administrative proceedings), 9.3 (statutory texts), and in v2 also 9.2 (validity of legal documents) | Article 10 (administration) | 11 of 20 wrong | 13 of 20 wrong | **Worse** |
+| (3) | Paragraphs of reports | Article 9 (judicial authorities) | 9.1 (proceedings), 9.3 (statutory texts) | Article 10 (administration) | 2 of 5 wrong | 3 of 5 wrong | **Worse** |
+| (4) | Paragraphs of reports | `none` (no domain) | none (reporting procedure, general situation of the State) | Article 10 (administration) | 2 of 2 wrong | 2 of 2 wrong | **Not fixed** |
+| (5) | Verdicts | Articles 8 to 14 (other domains) | various | various | | 4 fixed, 5 broken | **Both** |
+
+- **Mistake B** is mostly fixed (1): 4 of the 6 paragraphs, although none of them is in the prompt. A paragraph on language courses at Lund University and one on vocational education are still classified as culture.
+- **Mistake A** gets worse (2)(3): the word "administrative" in the example ("proceedings before courts concerning administrative matters") seems to pull the judicial texts towards administration, instead of the other way round.
+- **Mistake C** is not fixed (4): the LLM still never answers `none` for a paragraph.
+
+The examples also changed the answers for texts that have nothing to do with them (5). For example, the verdict "encourage production, reproduction and dissemination of cultural works in Basque" was right with v1 (culture, Article 12), but is now classified as media (Article 11), although no example is about culture or media. The model reads the whole prompt each time, so any change in it can change any answer. The choice and the order of few-shot examples are known to change the answers of a model (Zhao et al., 2021).
 
 ### My examples came from the documents I evaluate on. Is that a problem?
-Yes. The three example texts are also in the evaluation sample, so the model can simply recognise them: one of the three fixes is the example itself, which says nothing about new texts. This is a leak from the test data into the prompt, and the result is too optimistic. The examples should come from other documents (for example other States or other reports), and the evaluation should be done on a sample that was never used to write the prompt. With 170 texts, a single run and many undertakings repeated for each language, a difference of one or two texts is not significant anyway.
+Yes. In my first version of `PROMPT_V2`, the three examples were texts of the evaluation sample (`SpainECRML6_en_s3_v641`, `SWE-3rd-ER-CM-2009-45E_s2_p164`, `SWE-5th-ER-CM-2014-145E_s1_p1`). The model could then simply recognise them: one of its fixes was the example itself, which says nothing about new texts. This is a leak from the test data into the prompt, and the result is too optimistic. So I made two changes:
+1. The examples are now paragraphs that are not in the sample (above). The judicial example is a paragraph and not an undertaking, because the text of an undertaking is the same for each language, so it would be in the sample.
+2. The prompts were written by looking at the mistakes on the Spain and Sweden sample, so even without the examples, the results on this sample are too optimistic. I made a second sample in the same way on two other States, Finland and the United Kingdom (`python enrich_corpus.py --test`, `results/domain_test.csv`): 135 verdicts (20 per article, only 15 for Article 14) and 30 paragraphs, which I annotated by hand like the first ones (`results/paragraph_domains_test.csv`). It is only used to test the prompts (`python llm_enrich.py --compare --test --prompt v2`, `results/llm_vs_pipeline_test_v2.csv`).
+
+| On the test sample (Finland, United Kingdom) | Agreement with the pipeline (165 texts) | Verdicts (135) | Paragraphs (30) |
+|---|---|---|---|
+| Pipeline (Week 2) | | 108/135 (80%) | **15/30 (50%)** |
+| LLM, prompt v1 | 122/165 (74%) | 107/135 (79%) | 8/30 (27%) |
+| LLM, prompt v2 | **124/165 (75%)** | **112/135 (83%)** | 10/30 (33%) |
+| LLM, prompt v3 (extension (a)) | 121/165 (73%) | 106/135 (79%) | 10/30 (33%) |
+
+- On new texts, v2 is a little better than v1: 10 verdicts and 2 paragraphs fixed, 5 verdicts broken.
+- The paragraphs of this sample are even harder than the first ones: 9 of the 30 are about the general principles of Article 7 (reference "7", which is not a possible answer for either system), and 3 are about no domain (`none`, which only the LLM can answer). The LLM answered `none` for only one of these 3 paragraphs, and it is still far behind the pipeline on the paragraphs.
+- The pattern is the same as on the first sample. Education improves (15/20 → 20/20: adult education, university, vocational education, teacher training), but the judicial verdicts get worse (15/20 → 12/20, "legal documents" and "civil and/or administrative proceedings" → 10), as do 2 verdicts on the rights of consumers (13 → 10).
+- With a single run and differences of a few texts, the gain of v2 is not significant. The examples help where the right domain is clear (a university is education), but not where the text uses the vocabulary of another domain ("administrative").
 
 ## Extensions
 
@@ -214,7 +272,7 @@ Yes. The three example texts are also in the evaluation sample, so the model can
 | none | 2 | 2 (100%) |
 | 7 (general principles) | 3 | 1 (33%) |
 
-- The two systems diverge most on transfrontier exchanges (Article 14, 45%), where the LLM is right and the pipeline is fooled by the list of fields, and on judicial authorities (Article 9, 68%), where it is the other way round. These are the two patterns of Step 3.
+- The two systems diverge most on transfrontier exchanges (Article 14, 45%), where the LLM is right and the pipeline is fooled by the list of fields, and on judicial authorities (Article 9, 68%), where it is the other way round. These are the list of fields and mistake A of Step 3.
 - A high agreement does not mean that the answers are right: the 2 paragraphs about no domain have 100% agreement, but both systems gave the same wrong answer (administration, Article 10).
 
 ### (c) Speed of the two systems

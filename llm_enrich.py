@@ -108,10 +108,11 @@ def llm_classify(text: str, retries: int = 2) -> dict:
           zero-shot pipeline of enrich_corpus.py: 78% and 60%).
         - The word "administrative" pulls texts towards domain 10: 11 of 20
           judicial undertakings ("proceedings concerning administrative
-          matters", "statutory texts") are classified as administration, even
-          when a worked example in the prompt (PROMPT_V2) shows the right answer.
+          matters", "statutory texts") are classified as administration, and
+          a worked example in the prompt (PROMPT_V2) makes it even worse.
         - Teaching at university or of history and culture is often classified
-          as culture (12) instead of education (8).
+          as culture (12) instead of education (8); PROMPT_V2 fixes most of
+          these mistakes.
         - In practice, it never answers "none" for a paragraph of a report,
           even about procedure; it only did for texts outside the corpus
           ("Yes.", a recipe). The domain "7" (general principles) is not a

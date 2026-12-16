@@ -175,7 +175,7 @@ Classifying texts into labels that the model has never been trained on, without 
 ### Few-shot prompting
 Giving a language model a few solved examples (a text and its right answer) inside the prompt, before the text to classify. The model is not trained again: it only sees the examples at the moment of the answer. Without examples, the prompt is called *zero-shot*.
 
-*Example*: `PROMPT_V2` in `prompts.py` adds three examples to `PROMPT_V1`, such as the verdict "allow documents and evidence to be produced in Basque in proceedings concerning administrative matters" with the answer `{"domain": "9"}` (judicial authorities).
+*Example*: `PROMPT_V2` in `prompts.py` adds three examples to `PROMPT_V1`, such as a paragraph on Valencian in the entrance examination to universities, with the answer `{"domain": "8"}` (education).
 
 ### Natural language inference (NLI)
 The task of deciding whether a sentence (the hypothesis) follows from another (the premise): *entailment*, *neutral* or *contradiction*. Here "inference" is the name of this task, not the general meaning of running a trained model. MNLI is a large NLI dataset in English (Williams et al., 2018).
